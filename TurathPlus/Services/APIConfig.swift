@@ -1,18 +1,19 @@
 import Foundation
 
 struct APIConfig {
-    var BASE_URL: String = "https://example.com/api"
-    var CATEGORY_ID: String = "1"
+    var BASE_URL: String = "https://mycdn.app/api"
+    var CATEGORY_ID: String = "8000000000005"
     var CHANNELS_ENDPOINT: String = "/categories/{categoryId}/channels"
     var PLAYER_ENDPOINT: String = "/tvplayer/{channelId}"
-    var REFERER_URL: String = "https://example.com/"
-    var ORIGIN_URL: String = "https://example.com"
+    var REFERER_URL: String = "https://retimo.dramalive.co/"
+    var ORIGIN_URL: String = "https://retimo.dramalive.co"
 
     /// الـ Headers المشتركة لطلبات الـ API ولمشغل البث HLS
     var headers: [String: String] {
         [
             "Referer": REFERER_URL,
-            "Origin": ORIGIN_URL
+            "Origin": ORIGIN_URL,
+            "User-Agent": "Mozilla/5.0"
         ]
     }
 
