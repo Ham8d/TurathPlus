@@ -4,6 +4,7 @@ enum MainTab: Hashable, CaseIterable {
     case home
     case sections
     case live
+    case channels
     case search
     case profile
 
@@ -12,6 +13,7 @@ enum MainTab: Hashable, CaseIterable {
         case .home: return "الرئيسية"
         case .sections: return "الأقسام"
         case .live: return "مباشر"
+        case .channels: return "القنوات"
         case .search: return "البحث"
         case .profile: return "حسابي"
         }
@@ -22,6 +24,7 @@ enum MainTab: Hashable, CaseIterable {
         case .home: return "house.fill"
         case .sections: return "square.grid.2x2.fill"
         case .live: return "dot.radiowaves.left.and.right"
+        case .channels: return "tv.fill"
         case .search: return "magnifyingglass"
         case .profile: return "person.fill"
         }
@@ -43,6 +46,8 @@ struct RootView: View {
                     SectionsView()
                 case .live:
                     LiveView()
+                case .channels:
+                    ChannelsView()
                 case .search:
                     SearchView()
                 case .profile:
@@ -103,7 +108,7 @@ private struct CustomTabBar: View {
                             if isActive {
                                 Capsule()
                                     .fill(TurathTheme.accentSoft)
-                                    .frame(width: 44, height: 28)
+                                    .frame(width: 40, height: 28)
                             }
                             Image(systemName: tab.icon)
                                 .font(.system(size: 16, weight: isActive ? .bold : .medium))
@@ -112,6 +117,8 @@ private struct CustomTabBar: View {
 
                         Text(tab.title)
                             .font(.caption2.weight(isActive ? .bold : .medium))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     }
                     .foregroundStyle(isActive ? TurathTheme.accent : TurathTheme.textMuted)
                     .frame(maxWidth: .infinity)
