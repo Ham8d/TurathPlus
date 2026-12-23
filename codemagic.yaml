@@ -1,0 +1,29 @@
+workflows:
+  turathplus-ios-unsigned:
+    name: Build TurathPlus IPA (Unsigned)
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    scripts:
+      - name: Install XcodeGen
+        script: brew install xcodegen
+      - name: Generate Xcode project
+        script: xcodegen generate
+      - name: Build unsigned Release app
+        script: |
+          xcodebuild clean build \
+            -project TurathPlus.xcodeproj \
+            -scheme TurathPlus \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+      - name: Package IPA
+        script: |
+          mkdir -p build/Payload
+          cp -r build/DerivedData/Build/Products/Release-iphoneos/TurathPlus.app build/Payload/
+          cd build
+          zip -r TurathPlus.ipa Payload
+    artifacts:
+      - build/TurathPlus.ipa
