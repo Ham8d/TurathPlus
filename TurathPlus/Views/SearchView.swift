@@ -16,70 +16,97 @@ struct SearchView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 10) {
-                        ForEach(SearchScope.allCases) { item in
-                            Button {
-                                scope = item
-                            } label: {
-                                Text(item.rawValue)
-                                    .font(.caption.bold())
-                                    .padding(.horizontal, 14)
-                                    .padding(.vertical, 8)
-                                    .background(scope == item ? TurathTheme.accent : TurathTheme.surface, in: Capsule())
-                                    .foregroundStyle(scope == item ? TurathTheme.background : .white)
-                            }
-                        }
-                    }
-                    .padding(.horizontal)
-                    .padding(.vertical, 10)
-                }
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 16) {
+                    ScreenHeaderBar(title: "البحث", subtitle: "ابحث في كل المحتوى")
 
-                let results = filteredResults()
-                if results.isEmpty {
-                    EmptyStateView(
-                        icon: "magnifyingglass",
-                        title: query.isEmpty ? "ابحث في كل المحتوى" : "لا توجد نتائج لـ «\(query)»",
-                        subtitle: query.isEmpty
-                            ? "اكتب اسم فيلم أو مسلسل أو قناة للبحث السريع."
-                            : "جرّب كلمة أقصر أو غيّر نوع البحث."
-                    )
-                } else {
-                    List(results) { item in
-                        if item.isLive {
-                            Button {
-                                store.play(item: item)
-                            } label: {
-                                searchRow(item)
+                    // Custom Search Field
+                    HStack(spacing: 10) {
+                        Image(systemName: "magnifyingglass")
+                            .foregroundStyle(TurathTheme.accent)
+                        TextField("ابحث عن أفلام ومسلسلات وقنوات", text: $query)
+                            .foregroundStyle(.white)
+                        if !query.isEmpty {
+                            Button { query = "" } label: {
+                                Image(systemName: "xmark.circle.fill")
+                                    .foregroundStyle(TurathTheme.textMuted)
                             }
-                            .listRowBackground(TurathTheme.background)
-                        } else {
-                            NavigationLink {
-                                DetailView(item: item)
-                            } label: {
-                                searchRow(item)
-                            }
-                            .listRowBackground(TurathTheme.background)
                         }
                     }
-                    .listStyle(.plain)
-                    .scrollContentBackground(.hidden)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 12)
+                    .background(TurathTheme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .stroke(TurathTheme.border, lineWidth: 0.7)
+                    )
+                    .padding(.horizontal)
+
+                    // Scope Chips
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(SearchScope.allCases) { item in
+                                Button {
+                                    scope = item
+                                } label: {
+                                    MenuPill(title: item.rawValue, isActive: scope == item)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.horizontal)
+                    }
+
+                    // Recent / Results Section
+                    let results = filteredResults()
+                    if results.isEmpty {
+                        EmptyStateView(
+                            icon: "magnifyingglass",
+                            title: query.isEmpty ? "ابحث في كل المحتوى" : "لا توجد نتائج لـ «\(query)»",
+                            subtitle: query.isEmpty
+                                ? "ما تفتحه يظهر هنا لترجع إليه بسرعة."
+                                : "جرّب كلمة أقصر أو غيّر نوع البحث."
+                        )
+                    } else {
+                        SectionHeaderRow(title: query.isEmpty ? "المحتوى المتاح" : "النتائج (\(results.count))")
+                            .padding(.horizontal)
+
+                        LazyVStack(spacing: 10) {
+                            ForEach(results) { item in
+                                if item.isLive {
+                                    Button {
+                                        store.play(item: item)
+                                    } label: {
+                                        searchRow(item)
+                                    }
+                                    .buttonStyle(.plain)
+                                } else {
+                                    NavigationLink {
+                                        DetailView(item: item)
+                                    } label: {
+                                        searchRow(item)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+                        .padding(.horizontal)
+                    }
                 }
+                .padding(.bottom, 28)
             }
             .background(TurathTheme.background)
-            .navigationTitle("البحث")
-            .searchable(text: $query, prompt: "ابحث عن أفلام ومسلسلات وقنوات")
+            .toolbar(.hidden, for: .navigationBar)
         }
     }
 
     private func searchRow(_ item: MediaItem) -> some View {
         HStack(spacing: 12) {
             PosterArtwork(url: item.posterURL, title: item.title, isLive: item.isLive)
-                .frame(width: 58, height: 78)
+                .frame(width: 60, height: 82)
                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
 
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: 6) {
                 Text(item.title)
                     .font(.subheadline.bold())
                     .foregroundStyle(.white)
@@ -98,11 +125,23 @@ struct SearchView: View {
                             .font(.caption)
                             .foregroundStyle(TurathTheme.textSecondary)
                     }
+
+                    if let rating = item.rating {
+                        RatingBadge(rating: rating)
+                    }
                 }
             }
             Spacer()
+            Image(systemName: item.isLive ? "play.circle.fill" : "chevron.left")
+                .font(item.isLive ? .title3 : .caption.bold())
+                .foregroundStyle(item.isLive ? TurathTheme.accent : TurathTheme.textMuted)
         }
-        .padding(.vertical, 4)
+        .padding(10)
+        .background(TurathTheme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(TurathTheme.border, lineWidth: 0.7)
+        )
     }
 
     private func filteredResults() -> [MediaItem] {

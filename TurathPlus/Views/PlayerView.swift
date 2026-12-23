@@ -1,6 +1,22 @@
 import SwiftUI
 import AVKit
 
+enum VideoAspectMode: String, CaseIterable, Identifiable {
+    case fit = "متناسق"
+    case fill = "ملء الشاشة"
+    case stretch = "تمديد"
+
+    var id: String { rawValue }
+
+    var gravity: AVLayerVideoGravity {
+        switch self {
+        case .fit: return .resizeAspect
+        case .fill: return .resizeAspectFill
+        case .stretch: return .resize
+        }
+    }
+}
+
 struct PlayerView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.dismiss) private var dismiss
@@ -10,7 +26,7 @@ struct PlayerView: View {
     @State private var player: AVPlayer?
     @State private var isPlaying = true
     @State private var playbackRate: Float = 1.0
-    @State private var fillScreen = false
+    @State private var aspectMode: VideoAspectMode = .fit
     @State private var showControls = true
     @State private var currentTime: Double = 0
     @State private var duration: Double = 0
@@ -21,7 +37,7 @@ struct PlayerView: View {
             Color.black.ignoresSafeArea()
 
             if let player {
-                VideoPlayerLayerView(player: player, gravity: fillScreen ? .resizeAspectFill : .resizeAspect)
+                VideoPlayerLayerView(player: player, gravity: aspectMode.gravity)
                     .ignoresSafeArea()
                     .onTapGesture {
                         withAnimation(.easeInOut(duration: 0.2)) {
@@ -29,7 +45,7 @@ struct PlayerView: View {
                         }
                     }
             } else {
-                ProgressView("جارٍ التحميل...")
+                ProgressView("جارٍ التحميل…")
                     .tint(TurathTheme.accent)
                     .foregroundStyle(.white)
             }
@@ -55,7 +71,7 @@ struct PlayerView: View {
     private var controlsOverlay: some View {
         VStack {
             // Top bar
-            HStack {
+            HStack(spacing: 10) {
                 Button {
                     saveCurrentProgress()
                     dismiss()
@@ -63,46 +79,65 @@ struct PlayerView: View {
                     Image(systemName: "xmark")
                         .font(.headline)
                         .padding(10)
-                        .background(Color.black.opacity(0.6), in: Circle())
+                        .background(Color.black.opacity(0.62), in: Circle())
                         .foregroundStyle(.white)
                 }
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(request.title)
-                        .font(.headline)
+                        .font(.subheadline.bold())
                         .foregroundStyle(.white)
                         .lineLimit(1)
                     if request.item.isLive {
-                        Text("بث مباشر")
-                            .font(.caption2.bold())
-                            .foregroundStyle(.red)
+                        HStack(spacing: 4) {
+                            Circle().fill(.red).frame(width: 6, height: 6)
+                            Text("يعرض الآن · بث مباشر")
+                                .font(.caption2.bold())
+                                .foregroundStyle(.red)
+                        }
                     }
                 }
                 Spacer()
 
+                AirPlayButtonView()
+                    .frame(width: 36, height: 36)
+                    .background(Color.black.opacity(0.62), in: Circle())
+
                 Menu {
-                    ForEach([0.75, 1.0, 1.25, 1.5, 2.0], id: \.self) { rate in
-                        Button("\(String(format: "%.2gx", rate))") {
-                            playbackRate = Float(rate)
-                            if isPlaying { player?.rate = playbackRate }
+                    Section("سرعة العرض") {
+                        ForEach([0.75, 1.0, 1.25, 1.5, 2.0], id: \.self) { rate in
+                            Button {
+                                playbackRate = Float(rate)
+                                if isPlaying { player?.rate = playbackRate }
+                            } label: {
+                                Label(
+                                    "\(String(format: "%.2gx", rate))",
+                                    systemImage: playbackRate == Float(rate) ? "checkmark" : ""
+                                )
+                            }
+                        }
+                    }
+                    Section("أبعاد الشاشة") {
+                        ForEach(VideoAspectMode.allCases) { mode in
+                            Button {
+                                aspectMode = mode
+                            } label: {
+                                Label(mode.rawValue, systemImage: aspectMode == mode ? "checkmark" : "")
+                            }
+                        }
+                    }
+                    Section("فترة تمرير الفيديو") {
+                        ForEach([5.0, 10.0, 15.0, 30.0], id: \.self) { sec in
+                            Button("\(Int(sec)) ثوانٍ") {
+                                store.seekSeconds = sec
+                            }
                         }
                     }
                 } label: {
-                    Text("\(String(format: "%.2gx", playbackRate))")
-                        .font(.caption.bold())
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(Color.black.opacity(0.6), in: Capsule())
-                        .foregroundStyle(.white)
-                }
-
-                Button {
-                    fillScreen.toggle()
-                } label: {
-                    Image(systemName: fillScreen ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+                    Image(systemName: "gearshape.fill")
                         .font(.subheadline)
                         .padding(10)
-                        .background(Color.black.opacity(0.6), in: Circle())
+                        .background(Color.black.opacity(0.62), in: Circle())
                         .foregroundStyle(.white)
                 }
             }
@@ -126,7 +161,7 @@ struct PlayerView: View {
                     togglePlayback()
                 } label: {
                     Image(systemName: isPlaying ? "pause.circle.fill" : "play.circle.fill")
-                        .font(.system(size: 64))
+                        .font(.system(size: 66))
                         .foregroundStyle(TurathTheme.accent)
                 }
 
@@ -176,12 +211,12 @@ struct PlayerView: View {
                         Text(formatTime(duration))
                     }
                     .font(.caption.monospacedDigit())
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(.white.opacity(0.86))
                 }
                 .padding()
                 .background(
                     LinearGradient(
-                        colors: [.clear, Color.black.opacity(0.82)],
+                        colors: [.clear, Color.black.opacity(0.85)],
                         startPoint: .top,
                         endPoint: .bottom
                     )
@@ -289,4 +324,15 @@ private struct VideoPlayerLayerView: UIViewControllerRepresentable {
         uiViewController.player = player
         uiViewController.videoGravity = gravity
     }
+}
+
+private struct AirPlayButtonView: UIViewRepresentable {
+    func makeUIView(context: Context) -> AVRoutePickerView {
+        let picker = AVRoutePickerView()
+        picker.activeTintColor = UIColor(red: 0.302, green: 0.639, blue: 1.0, alpha: 1.0)
+        picker.tintColor = .white
+        return picker
+    }
+
+    func updateUIView(_ uiView: AVRoutePickerView, context: Context) {}
 }
