@@ -105,7 +105,7 @@ struct SourceConfigView: View {
                 .listRowBackground(TurathTheme.surface)
             } else {
                 Section {
-                    Text("يعرض التطبيق حالياً بيانات تجريبية مع رابط بث اختبار عام من Apple لتجربة التصميم والمشغّل.")
+                    Text("يعرض التطبيق حالياً أفلاماً قصيرة مفتوحة المصدر (Creative Commons) بالإضافة إلى 7 قنوات عربية رسمية مجانية تعمل مباشرة.")
                         .font(.footnote)
                         .foregroundStyle(TurathTheme.textSecondary)
                 }

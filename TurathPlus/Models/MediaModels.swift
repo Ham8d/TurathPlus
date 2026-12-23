@@ -130,7 +130,7 @@ enum SourceType: String, Codable, CaseIterable, Identifiable {
 
     var labelAR: String {
         switch self {
-        case .demo: return "محتوى تجريبي مدمج"
+        case .demo: return "المكتبة المفتوحة المدمجة"
         case .m3u: return "قائمة M3U / M3U8"
         case .xtream: return "خادم متوافق مع Xtream"
         }
@@ -139,7 +139,7 @@ enum SourceType: String, Codable, CaseIterable, Identifiable {
 
 struct SourceConfig: Codable, Equatable {
     var type: SourceType = .demo
-    var displayName: String = "تراث بلس (تجريبي)"
+    var displayName: String = "تراث بلس (المكتبة المفتوحة)"
     var m3uURLString: String = ""
     var serverURLString: String = ""
     var username: String = ""
